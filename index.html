@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUMO MONITOR — Malha Paulista</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="rumo-monitor">
+
+    </div> 
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">BUSCANDO DADOS CLIMÁTICOS...</div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-top">
+      <div class="logo-wordmark">rumo<br><span>MONITOR</span></div>
+    </div>
+    <div class="sidebar-status">
+      <div class="status-dot"></div>
+      <span id="sidebar-status">Sistema operacional</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">Principal</div>
+    <button class="nav-item active" onclick="showPanel('dashboard', this)">
+      <span class="nav-icon"></span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showPanel('mapa', this)">
+      <span class="nav-icon"></span> Mapa de Riscos
+    </button>
+    <button class="nav-item" onclick="showPanel('trechos', this)">
+      <span class="nav-icon"></span> Trechos
+    </button>
+    <button class="nav-item" onclick="showPanel('alertas', this)">
+      <span class="nav-icon"></span> Alertas
+    </button>
+    <button class="nav-item" onclick="showPanel('consultas', this)">
+      <span class="nav-icon"></span> Consultas
+    </button>
+    <div class="nav-section" style="margin-top:8px;">Dados</div>
+    <button class="nav-item" onclick="showPanel('fontes', this)">
+      <span class="nav-icon"></span> Fontes de Dados
+    </button>
+    <div class="nav-section" style="margin-top:8px;">Sistema</div>
+    <button class="nav-item" onclick="showPanel('config', this)">
+      <span class="nav-icon"></span> Configurações
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <strong>Última atualização</strong>
+    <span id="sidebar-update">—</span>
+    <button class="btn-update" id="btn-refresh" onclick="carregarDados()">↻ Atualizar dados</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-area">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-menu">☰</button>
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+    </div>
+   <div class="topbar-right">
+
+  <div class="topbar-clock" id="clock">--:--:--</div>
+
+  <div class="user-chip">
+        <div class="user-avatar">OP</div>
+        <div class="user-info">
+          <div class="user-name">Operador de controle
+          </div>
+          <div class="user-role">Centro de Controle</div>
+        </div>
+        <span style="color:var(--text3);font-size:12px;margin-left:4px;">▾</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: DASHBOARD
+  ══════════════════════════════════════════════ -->
+  <div class="page panel active" id="panel-dashboard">
+
+    <!-- METRICS ROW -->
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-body">
+          <div class="metric-label">Malha Monitorada</div>
+          <div class="metric-value">2.118<span style="font-size:16px;color:var(--text3);font-weight:500;"> km</span></div>
+          <div class="metric-sub">Extensão total</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class=""></div>
+        <div class="metric-body">
+          <div class="metric-label">Municípios</div>
+          <div class="metric-value">117</div>
+          <div class="metric-sub">Municípios abrangidos</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class=""></div>
+        <div class="metric-body">
+          <div class="metric-label">Trechos Críticos</div>
+          <div class="metric-value red" id="m-critico">—</div>
+          <div class="metric-sub">Requer atenção</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class=""></div>
+        <div class="metric-body">
+          <div class="metric-label">Alertas Ativos</div>
+          <div class="metric-value orange" id="m-alertas">—</div>
+          <div class="metric-sub">Crítico + Alto</div>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class=""></div>
+        <div class="metric-body">
+          <div class="metric-label">Fontes Integradas</div>
+          <div class="metric-value green">4</div>
+          <div class="metric-sub">APIs conectadas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASH GRID -->
+    <div class="dash-grid">
+      <div class="dash-left">
+
+        <!-- GAUGE -->
+        <div class="card">
+          <div class="card-title">
+            Risco Geral da Malha
+          </div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" width="200" height="120" viewBox="0 0 200 120">
+              <!-- Track -->
+              <path d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+              <!-- Fill — animado via JS -->
+              <path id="gauge-arc" d="M 20 110 A 80 80 0 0 1 180 110" fill="none" stroke="#e05252" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-level" id="gauge-level" style="color:var(--red)">ALTO</div>
+              <div class="gauge-pct" id="gauge-pct">—</div>
+              <div class="gauge-sub">Nível de risco</div>
+            </div>
+          </div>
+          <div class="gauge-delta" style="text-align:center;" id="gauge-delta">
+            Calculando variação...
+          </div>
+        </div>
+
+        <!-- WEATHER -->
+        <div class="card">
+          <div class="card-title">Resumo do Tempo<br><span style="color:var(--text2);font-family:var(--sans);font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;" id="weather-loc">São Paulo — SP</span></div>
+          <div class="weather-main">
+            <div id="weather-icon" class="weather-icon">🌧️</div>
+            <div>
+              <div class="weather-temp"><span id="w-temp">—</span>°C</div>
+              <div class="weather-desc" id="w-desc">Carregando...</div>
+            </div>
+          </div>
+          <div class="weather-stats">
+            <div class="weather-stat">
+              <div class="weather-stat-label">Chuva</div>
+              <div class="weather-stat-val"><span id="w-rain">—</span><small style="font-size:11px;color:var(--text3)"> mm</small></div>
+            </div>
+            <div class="weather-stat">
+              <div class="weather-stat-label">Vento</div>
+              <div class="weather-stat-val"><span id="w-wind">—</span><small style="font-size:11px;color:var(--text3)"> km/h</small></div>
+            </div>
+            <div class="weather-stat">
+              <div class="weather-stat-label">Umidade</div>
+              <div class="weather-stat-val"><span id="w-hum">—</span><small style="font-size:11px;color:var(--text3)">%</small></div>
+            </div>
+          </div>
+          <a 
+             class="weather-link"
+             href="https://www.climatempo.com.br/previsao-do-tempo/15-dias/cidade/558/saopaulo-sp"
+             target="_blank">
+             Ver previsão completa →
+            
+            </a>
+        </div>
+
+      </div>
+
+      <!-- MAP -->
+      <div class="map-card">
+        <div class="map-card-header">
+          <span class="map-card-title">Mapa de Riscos</span>
+          <div class="map-legend-inline">
+            <div class="legend-item"><div class="legend-line" style="background:var(--green);"></div>Baixo</div>
+            <div class="legend-item"><div class="legend-line" style="background:var(--yellow);"></div>Médio</div>
+            <div class="legend-item"><div class="legend-line" style="background:var(--orange);"></div>Alto</div>
+            <div class="legend-item"><div class="legend-line" style="background:var(--red);"></div>Crítico</div>
+          </div>
+        </div>
+        <div id="risk-map"></div>
+      </div>
+    </div>
+
+    <!-- ALERTAS RECENTES -->
+    <div style="margin-top:18px;">
+      <div class="card">
+        <div class="alerts-header">
+          <div class="card-title" style="margin-bottom:0;">Alertas Recentes</div>
+          <a class="alerts-link" onclick="showPanel('alertas', document.querySelector('[onclick*=alertas]'))">Ver todos os alertas →</a>
+        </div>
+        <div id="dash-alertas"></div>
+      </div>
+    </div>
+
+  </div><!-- /panel-dashboard -->
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: MAPA
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-mapa">
+    <div class="map-card" style="height:calc(100vh - 108px);">
+      <div class="map-card-header">
+        <span class="map-card-title">Mapa de Riscos — Malha Paulista</span>
+        <div class="map-legend-inline">
+          <div class="legend-item"><div class="legend-line" style="background:var(--green);"></div>Baixo</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--yellow);"></div>Médio</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--orange);"></div>Alto</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--red);"></div>Crítico</div>
+        </div>
+      </div>
+      <div id="risk-map-full" style="flex:1;min-height:0;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: TRECHOS
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-trechos">
+    <div class="trechos-header">
+      <div class="filter-row" id="filter-row">
+        <button class="filter-btn active" onclick="filtrar('todos',this)">Todos</button>
+        <button class="filter-btn" onclick="filtrar('critico',this)">🔴 Crítico</button>
+        <button class="filter-btn" onclick="filtrar('alto',this)">🟠 Alto</button>
+        <button class="filter-btn" onclick="filtrar('medio',this)">🟡 Médio</button>
+        <button class="filter-btn" onclick="filtrar('baixo',this)">🟢 Baixo</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);" id="filter-count">37 trechos</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Linha</th>
+            <th>Pátio Inicial</th>
+            <th>Pátio Final</th>
+            <th>KM Inicial</th>
+            <th>KM Final</th>
+            <th>Extensão</th>
+            <th>Risco</th>
+            <th>Ameaça Principal</th>
+            <th>Chuva</th>
+            <th>Vento</th>
+            <th>Umidade</th>
+            <th>Fonte</th>
+          </tr>
+        </thead>
+        <tbody id="tabela"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: ALERTAS
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-alertas">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Todos os Alertas Ativos</div>
+      <div id="all-alertas"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: CONSULTAS
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-consultas">
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-title">Nova Consulta Climática</div>
+      <div class="consulta-form">
+        <div class="consulta-field">
+          <label class="consulta-label" for="consulta-trecho">Trecho</label>
+          <select id="consulta-trecho" class="consulta-select"></select>
+        </div>
+
+        <div class="consulta-field">
+          <label class="consulta-label">Variáveis</label>
+          <div class="consulta-vars" id="consulta-vars">
+            <label class="var-check" data-var="chuva">
+              <input type="checkbox" value="chuva" checked> Chuva
+            </label>
+            <label class="var-check" data-var="vento">
+              <input type="checkbox" value="vento" checked> Vento
+            </label>
+            <label class="var-check" data-var="temperatura">
+              <input type="checkbox" value="temperatura"> Temperatura
+            </label>
+            <label class="var-check" data-var="umidade">
+              <input type="checkbox" value="umidade"> Umidade
+            </label>
+          </div>
+        </div>
+
+        <button class="btn-consultar" id="btn-consultar" onclick="executarConsulta()">🔍 Buscar</button>
+      </div>
+      <div class="consulta-hint">Previsão de hoje + próximos 4 dias, por hora — dados Open-Meteo</div>
+    </div>
+
+    <div class="card" id="consulta-resultado" style="display:none;">
+      <div class="card-title" style="justify-content:flex-start;gap:10px;">
+        <span id="consulta-resultado-titulo">Resultado da Consulta</span>
+      </div>
+      <div id="consulta-legenda" class="consulta-legenda"></div>
+      <div id="consulta-chart-wrap" class="consulta-chart-wrap"></div>
+    </div>
+
+    <div class="card" id="consulta-vazio">
+      <p style="color:var(--text2);font-size:14px;line-height:1.6;">
+        Escolha um trecho e uma ou mais variáveis climáticas acima, depois clique em <strong>Buscar</strong>
+        para consultar a previsão diretamente na API da Open-Meteo para as coordenadas daquele trecho.
+      </p>
+    </div>
+
+  </div><!-- /panel-consultas -->
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: FONTES
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-fontes">
+    <div class="sources-grid">
+      <div class="source-card">
+        <div class="source-name">CEMADEN</div>
+        <div class="source-desc">Centro Nacional de Monitoramento e Alertas de Desastres Naturais — alertas de deslizamento e risco geológico por município em tempo real</div>
+        <div class="source-status"><div class="s-dot ok"></div><span class="s-ok">API DISPONÍVEL</span></div>
+      </div>
+      <div class="source-card">
+        <div class="source-name">INMET</div>
+        <div class="source-desc">Instituto Nacional de Meteorologia — precipitação, temperatura e alertas de chuva intensa por coordenada GPS ao longo da malha</div>
+        <div class="source-status"><div class="s-dot ok"></div><span class="s-ok">API DISPONÍVEL</span></div>
+      </div>
+      <div class="source-card">
+        <div class="source-name">Open-Meteo</div>
+        <div class="source-desc">API meteorológica gratuita — previsão de vento forte, risco de queda de árvores e condições climáticas extremas por coordenada</div>
+        <div class="source-status"><div class="s-dot ok" style="animation:pulse 2s infinite;"></div><span class="s-ok">CONECTADA · EM USO</span></div>
+      </div>
+      <div class="source-card">
+        <div class="source-name">INPE / NASA FIRMS</div>
+        <div class="source-desc">Focos de incêndio e cobertura vegetal em risco ao longo da faixa de domínio ferroviária</div>
+        <div class="source-status"><div class="s-dot ok"></div><span class="s-ok">API DISPONÍVEL</span></div>
+      </div>
+      <div class="source-card">
+        <div class="source-name">Sensores IoT de Via</div>
+        <div class="source-desc">Sensores embarcados para vibração, deformação e temperatura do trilho — integração direta com os sistemas de bordo das locomotivas</div>
+        <div class="source-status"><div class="s-dot pending"></div><span class="s-pending">EXPANSÃO FUTURA</span></div>
+      </div>
+      <div class="source-card">
+        <div class="source-name">Histórico Operacional Rumo</div>
+        <div class="source-desc">Cruzamento com base de ocorrências e incidentes históricos da Rumo para refinamento dos modelos de risco por trecho</div>
+        <div class="source-status"><div class="s-dot pending"></div><span class="s-pending">INTEGRAÇÃO INTERNA</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Extensão Monitorada por Linha</div>
+      <div class="bars-list" id="bars"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL: CONFIG
+  ══════════════════════════════════════════════ -->
+  <div class="page panel" id="panel-config">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Configurações do Sistema</div>
+      <p style="color:var(--text2);font-size:14px;line-height:1.6;">
+        Painel de configurações em desenvolvimento. Aqui serão expostos os controles de intervalo de atualização,
+        limiares de risco customizáveis, integração com Microsoft Teams e configuração de notificações via Power Automate.
+      </p>
+    </div>
+  </div>
+
+</div><!-- /main-area -->
+
+  <script src="app.js"></script>
+</body>
+</html>
