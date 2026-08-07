@@ -448,7 +448,7 @@ function renderMapa() {
 // ═══════════════════════════════════════════════════════════════
 const VAR_META = {
   chuva:       { label: 'Chuva',       unit: 'mm',   campo: 'precipitation',       color: '#32A6E6' },
-  vento:       { label: 'Vento',       unit: 'km/h', campo: 'windspeed_10m',       color: '#F78344' },
+  vento:       { label: 'Vento',       unit: 'km/h', campo: 'windspeed_80m',       color: '#F78344' },
   temperatura: { label: 'Temperatura', unit: '°C',   campo: 'temperature_2m',      color: '#e8b800' },
   umidade:     { label: 'Umidade',     unit: '%',    campo: 'relativehumidity_2m', color: '#1E9F7F' },
 };
@@ -472,7 +472,7 @@ function popularSelectConsulta() {
 }
 
 async function buscarConsultaClimatica(lat, lon) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation,windspeed_10m,relativehumidity_2m,temperature_2m&forecast_days=4&timezone=America%2FSao_Paulo`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation,windspeed_80m,relativehumidity_2m,temperature_2m&forecast_days=4&timezone=America%2FSao_Paulo`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
