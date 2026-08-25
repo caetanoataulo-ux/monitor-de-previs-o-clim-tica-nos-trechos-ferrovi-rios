@@ -679,13 +679,19 @@ const PANEL_TITLES = {
   config: 'Configurações',
 };
 
+function toggleSidebar() {
+  document.querySelector('.sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+
 function showPanel(id, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
   document.getElementById('panel-' + id).classList.add('active');
   if (el) el.classList.add('active');
   document.getElementById('topbar-title').textContent = PANEL_TITLES[id] || id;
-
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
   // Invalida mapa full ao abrir (precisa de resize)
   if (id === 'mapa' && mapFullInstance) {
     setTimeout(() => mapFullInstance.invalidateSize(), 100);
