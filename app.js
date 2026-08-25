@@ -115,6 +115,22 @@ function calcularRisco(chuva, vento, umidade) {
 // ═══════════════════════════════════════════════════════════════
 // API
 // ═══════════════════════════════════════════════════════════════
+async function comLimiteDeConcorrencia(items, worker, limite = 5) {
+  const resultados = new Array(items.length);
+  let indice = 0;
+  async function proximo() {
+    while (indice < items.length) {
+      const i = indice++;
+      try {
+        resultados[i] = { status: 'fulfilled', value: await worker(items[i]) };
+      } catch (err) {
+        resultados[i] = { status: 'rejected', reason: err };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: limite }, proximo));
+  return resultados;
+}
 async function buscarDadosClimaticos(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=precipitation,windspeed_10m,relativehumidity_2m,temperature_2m,weathercode&timezone=America%2FSao_Paulo&forecast_days=1`;
   const controller = new AbortController();
@@ -155,9 +171,11 @@ async function carregarDados() {
   btn.disabled = true;
   btn.textContent = '↻ Atualizando...';
 
-  const resultados = await Promise.allSettled(
-    TRECHOS.map(t => buscarDadosClimaticos(t.lat, t.lon))
-  );
+  const resultados = await comLimiteDeConcorrencia(
+  TRECHOS,
+  t => buscarDadosClimaticos(t.lat, t.lon),
+  5
+);
 
   const sucessos = resultados.filter(r => r.status === 'fulfilled').length;
   const usandoFallback = sucessos === 0;
