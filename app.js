@@ -371,6 +371,10 @@ function renderBars() {
 // ═══════════════════════════════════════════════════════════════
 // LEAFLET MAP
 // ═══════════════════════════════════════════════════════════════
+// Chave gratuita pra tiles do mapa (CARTO passou a exigir a partir de ago/2026)
+// Pegue a sua em: https://carto.com/basemaps/apikey/
+const CARTO_API_KEY = 'cb1_3hhs_1_42002ea0ddb4ad1ceae9df2b';
+
 function buildMap(containerId) {
   const map = L.map(containerId, {
     center: [-23.2, -47.2],
@@ -379,9 +383,11 @@ function buildMap(containerId) {
     attributionControl: false,
   });
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`, {
     maxZoom: 18,
-  }).addTo(map);
+    subdomains: 'abcd',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; <a href="https://carto.com/attributions">CARTO</a>',
+}).addTo(map);
 
   return map;
 }
